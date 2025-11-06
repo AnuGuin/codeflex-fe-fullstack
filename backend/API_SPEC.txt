@@ -1,0 +1,352 @@
+================================================================================
+                    UNIFIED CODEFLEX BACKEND - API SPECIFICATION
+================================================================================
+
+Base URL: http://localhost:8002
+Version: 3.0.0
+
+Services Included:
+- Universal Hint Generator (CodeChef + Codeforces)
+- AI Chatbot
+- CodeChef Discuss Editorial
+- Profile Linker (CodeChef + Codeforces)
+
+================================================================================
+                                ENDPOINTS
+================================================================================
+
+--------------------------------------------------------------------------------
+1. ROOT / HEALTH CHECK
+--------------------------------------------------------------------------------
+GET /
+
+Description: Check if the backend server is running
+
+Response:
+{
+  "status": "OK ✅",
+  "message": "Unified Python Backend is running!",
+  "services": [
+    "Universal Hints (CodeChef + Codeforces)",
+    "Chatbot",
+    "CodeChef Discuss + Hints",
+    "Profile Linker"
+  ]
+}
+
+
+--------------------------------------------------------------------------------
+2. UNIVERSAL HINT GENERATOR
+--------------------------------------------------------------------------------
+POST /generate/hints
+
+Description: Generate progressive hints for CodeChef or Codeforces problems
+             using AI based on editorial content
+
+Request Body:
+{
+  "problem_url": "string"
+}
+
+Examples:
+- CodeChef: "https://www.codechef.com/problems/TEST"
+- Codeforces: "https://codeforces.com/contest/1234/problem/A"
+
+Success Response (CodeChef):
+{
+  "platform": "CodeChef",
+  "problem_code": "TEST",
+  "generated_hints": "Hint 1: ...\nHint 2: ...\nHint 3: ..."
+}
+
+Success Response (Codeforces):
+{
+  "platform": "Codeforces",
+  "metadata": {
+    "title": "Problem Name",
+    "rating": 1200,
+    "tags": ["dp", "math"]
+  },
+  "editorial_url": "https://codeforces.com/blog/entry/12345",
+  "generated_hints": "Hint 1: ...\nHint 2: ...\nHint 3: ..."
+}
+
+Error Response:
+{
+  "error": "Invalid CodeChef URL"
+}
+{
+  "error": "Invalid Codeforces URL"
+}
+{
+  "error": "No editorial found for this problem"
+}
+{
+  "error": "URL must belong to CodeChef or Codeforces"
+}
+
+
+--------------------------------------------------------------------------------
+3. CHATBOT
+--------------------------------------------------------------------------------
+POST /chat
+
+Description: Interact with the AI programming assistant chatbot
+
+Request Body:
+{
+  "message": "string",
+  "context": ["previous messages"] | null  // Optional conversation history
+}
+
+Example:
+{
+  "message": "How do I solve a two-pointer problem?",
+  "context": null
+}
+
+Success Response:
+{
+  "reply": "Two-pointer technique is..."
+}
+
+
+--------------------------------------------------------------------------------
+4. CODECHEF DISCUSS EDITORIAL (with optional hints)
+--------------------------------------------------------------------------------
+GET /cc_editorial?problem_code={code}&with_hints={boolean}
+
+Description: Fetch editorial from CodeChef Discuss forum, optionally with hints
+
+Query Parameters:
+- problem_code (required): CodeChef problem code (e.g., "TEST")
+- with_hints (optional): boolean, default false
+
+Examples:
+GET /cc_editorial?problem_code=TEST
+GET /cc_editorial?problem_code=TEST&with_hints=true
+
+Success Response (without hints):
+{
+  "count": 1,
+  "posts": [
+    {
+      "title": "Editorial Title",
+      "text": "Full editorial content...",
+      "author": "username",
+      "date": "2025-01-01"
+    }
+  ]
+}
+
+Success Response (with hints):
+{
+  "count": 1,
+  "posts": [...],
+  "hints": "Hint 1: ...\nHint 2: ...\nHint 3: ..."
+}
+
+Error Response:
+{
+  "count": 0,
+  "posts": []
+}
+
+
+--------------------------------------------------------------------------------
+5. PROFILE LINKER (Query Parameter Style)
+--------------------------------------------------------------------------------
+GET /profile?username={username}&platform={platform}
+
+Description: Fetch user profile and stats from CodeChef or Codeforces
+
+Query Parameters:
+- username (required): User's handle on the platform
+- platform (required): "codechef" or "codeforces"
+
+Examples:
+GET /profile?username=tourist&platform=codeforces
+GET /profile?username=codechef_user&platform=codechef
+
+Success Response (CodeChef):
+{
+  "username": "codechef_user",
+  "rating": 2100,
+  "stars": "5★",
+  "highest_rating": 2150,
+  "global_rank": 1234,
+  "country_rank": 567,
+  "problems_solved": 890
+}
+
+Success Response (Codeforces):
+{
+  "handle": "tourist",
+  "rating": 3500,
+  "rank": "Legendary Grandmaster",
+  "maxRating": 3600,
+  "contribution": 100,
+  "problems_solved": 2000
+}
+
+Error Response:
+{
+  "error": "Invalid platform. Use codechef or codeforces"
+}
+{
+  "error": "User not found"
+}
+
+
+--------------------------------------------------------------------------------
+6. PROFILE LINKER (REST Style)
+--------------------------------------------------------------------------------
+GET /api/profile/{platform}/{username}
+
+Description: Fetch user profile using REST-style URL parameters
+
+Path Parameters:
+- platform: "codechef" or "codeforces"
+- username: User's handle
+
+Examples:
+GET /api/profile/codeforces/tourist
+GET /api/profile/codechef/codechef_user
+
+Response: Same as /profile endpoint above
+
+
+--------------------------------------------------------------------------------
+7. USER PROGRESS HISTORY
+--------------------------------------------------------------------------------
+GET /progress?username={username}
+
+Description: Get historical progress data for a user (stored locally)
+
+Query Parameters:
+- username (required): User's handle
+
+Example:
+GET /progress?username=tourist
+
+Success Response:
+{
+  "username": "tourist",
+  "history": [
+    {
+      "date": "2025-01-01",
+      "rating": 3500,
+      "problems_solved": 2000
+    },
+    {
+      "date": "2025-01-15",
+      "rating": 3520,
+      "problems_solved": 2050
+    }
+  ]
+}
+
+
+================================================================================
+                            CONFIGURATION
+================================================================================
+
+Environment Variables Required:
+- GEMINI_API_KEY or OPENAI_API_KEY (at least one required for AI features)
+- PORT (optional, default: 8002)
+
+AI Provider Selection:
+- If GEMINI_API_KEY is set, uses Google Gemini (gemini-2.5-flash model)
+- Otherwise uses OpenAI GPT-4o-mini
+- At least one must be configured
+
+CORS Configuration:
+- Currently allows all origins (*)
+- In production, set to specific frontend URL
+
+
+================================================================================
+                            ERROR HANDLING
+================================================================================
+
+HTTP Status Codes:
+- 200: Success
+- 422: Validation Error (invalid request body)
+- 500: Internal Server Error
+
+Common Error Format:
+{
+  "error": "Description of what went wrong"
+}
+
+
+================================================================================
+                            RATE LIMITS
+================================================================================
+
+Note: Rate limiting depends on external API providers:
+- CodeChef: Subject to their scraping limits
+- Codeforces: Subject to their API rate limits
+- AI APIs: Subject to Gemini/OpenAI rate limits
+
+
+================================================================================
+                            NOTES
+================================================================================
+
+1. Universal Hint Generator:
+   - Supports both CodeChef and Codeforces URLs
+   - Automatically detects platform from URL
+   - Generates 3-5 progressive hints using AI
+   - Requires editorial to be available
+
+2. Chatbot:
+   - Context parameter allows for conversation continuity
+   - Pass previous messages in context array for better responses
+
+3. Profile Scraping:
+   - CodeChef: Web scraping (may break if site structure changes)
+   - Codeforces: Uses official API (more reliable)
+   - Two endpoint styles available for flexibility
+
+4. CodeChef Editorial:
+   - Fetches from CodeChef Discuss forum
+   - Can optionally generate hints alongside editorial
+   - May not be available for all problems
+
+
+================================================================================
+                            TESTING
+================================================================================
+
+Sample cURL Commands:
+
+# Health Check
+curl http://localhost:8002/
+
+# Generate Hints
+curl -X POST http://localhost:8002/generate/hints \
+  -H "Content-Type: application/json" \
+  -d "{\"problem_url\": \"https://codeforces.com/contest/1234/problem/A\"}"
+
+# Chatbot
+curl -X POST http://localhost:8002/chat \
+  -H "Content-Type: application/json" \
+  -d "{\"message\": \"Explain dynamic programming\", \"context\": null}"
+
+# Profile (Query Style)
+curl "http://localhost:8002/profile?username=tourist&platform=codeforces"
+
+# Profile (REST Style)
+curl http://localhost:8002/api/profile/codeforces/tourist
+
+# CodeChef Editorial with Hints
+curl "http://localhost:8002/cc_editorial?problem_code=TEST&with_hints=true"
+
+# User Progress
+curl "http://localhost:8002/progress?username=tourist"
+
+
+================================================================================
+                            END OF SPECIFICATION
+================================================================================
